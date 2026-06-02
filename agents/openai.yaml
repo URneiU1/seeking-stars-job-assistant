@@ -1,0 +1,4 @@
+interface:
+  display_name: "Seeking Stars Job Assistant"
+  short_description: "Analyze resumes and track jobs locally"
+  default_prompt: "Use $seeking-stars-job-assistant to analyze my resume, track jobs locally, save semantic match reviews, and refresh a static dashboard."

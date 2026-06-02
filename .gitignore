@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.seeking-stars-skill/
+career.db
+dashboard.html
