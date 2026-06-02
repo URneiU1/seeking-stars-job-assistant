@@ -12,10 +12,13 @@ dashboard that opens directly in a browser.
 ## Why Use It
 
 - Keep resume and job-search data on your machine.
+- Generate a six-dimension local resume baseline and save Codex reviews.
+- Store STAR-method resume rewrites as versioned drafts.
 - Sort collected jobs with a deterministic offline heuristic.
 - Ask Codex to review selected resume/job pairs and persist semantic scores.
 - Track application progress in one local database.
-- Prepare greeting drafts without sending messages automatically.
+- Prepare batch outreach drafts with an explicit per-task confirmation queue.
+- Measure outreach progress and reply rate.
 - Generate a dashboard without a server, daemon, cloud API, or userscript.
 
 ## Application Scenarios
@@ -46,6 +49,24 @@ matched keywords, missing keywords, and a rationale for later review.
 Track roles from `collected` to `shortlisted`, `prepared`, `applied`,
 `interview`, `offer`, `rejected`, or `archived`.
 
+### Confirmed outreach workflow
+
+Prepare a batch of greeting drafts, confirm each outbound task separately,
+record externally performed sends, and measure recruiter reply rate.
+
+## Desktop Feature Mapping
+
+| Desktop-style capability | Local implementation |
+| --- | --- |
+| Six-dimension AI resume analysis | `resume-analyze`, then optional Codex review via `resume-analysis-set` |
+| AI resume optimization with STAR | Codex rewrite saved with `resume-optimize-set` |
+| Job application tracking | `job-status`, `job-history`, `stats`, and the static dashboard |
+| BOSS listing collection | Browser extraction reviewed by the user, then `job-collect-json` |
+| Intelligent job matching | `match-run` prefilter plus Codex review via `match-set` |
+| Bulk greeting workflow | `outreach-queue`, explicit per-task `outreach-confirm`, external browser action, `outreach-mark` |
+| Outreach visualization | Dashboard metrics and `stats`, including reply rate |
+| AI settings | Optional `ai-config-set`, `ai-config-show`, and `ai-config-test` |
+
 ## Privacy Model
 
 By default, the CLI writes only to:
@@ -53,11 +74,14 @@ By default, the CLI writes only to:
 ```text
 ~/.job-assistant/
 ├── career.db
-└── dashboard.html
+├── dashboard.html
+└── ai-config.json       # optional; never contains the API key
 ```
 
-The CLI has no network client, no telemetry, and no API-key configuration.
-Codex semantic reviews are written only when you explicitly invoke
+The default workflow has no telemetry and does not upload resumes. Optional AI
+connection testing is the only built-in network request. The config stores the
+name of an API-key environment variable, never the key itself. Codex semantic
+reviews are written only when you explicitly invoke `resume-analysis-set` or
 `match-set`. Draft greetings are never sent by the CLI.
 
 ## Requirements
@@ -151,9 +175,19 @@ $CLI resume-add \
   --title "Backend Resume" \
   --file ~/Documents/resume.txt
 
+$CLI resume-analyze --resume-id 1
+
 $CLI resume-analysis-set \
   --resume-id 1 \
-  --text "Backend profile with Python, SQL, and API experience."
+  --text "Backend profile with Python, SQL, and API experience." \
+  --scores-json '{"completeness":82,"clarity":86,"impact":74,"relevance":91,"structure":80,"keywords":89}' \
+  --highlights "Clear backend focus,Strong API evidence" \
+  --weaknesses "Add production metrics"
+
+$CLI resume-optimize-set \
+  --resume-id 1 \
+  --text "Situation: legacy API. Task: improve latency. Action: optimized SQL. Result: reduced latency by 35%." \
+  --notes "Rewritten with STAR structure."
 
 $CLI job-add \
   --title "Backend Engineer" \
@@ -171,10 +205,13 @@ $CLI match-set \
   --score 88 \
   --matched-keywords "Python,SQL,API design" \
   --missing-keywords "deployment" \
-  --rationale "Strong backend overlap; deployment experience is not explicit."
+  --rationale "Strong backend overlap; deployment experience is not explicit." \
+  --advice "Prioritize this role and prepare a deployment example."
 
 $CLI greeting-create --job-id 1 --candidate-name "Hello"
 $CLI job-status --job-id 1 --status shortlisted --note "Review before applying"
+$CLI outreach-queue --job-ids 1 --resume-id 1
+$CLI outreach-list --status queued
 $CLI dashboard
 ```
 
@@ -187,14 +224,29 @@ Open `~/.job-assistant/dashboard.html` in your browser.
 | `init` | Initialize the local SQLite database |
 | `resume-add` | Import plain-text resume content |
 | `resume-list` | List imported resumes |
+| `resume-analyze` | Run local six-dimension resume analysis |
 | `resume-analysis-set` | Store a Codex-generated resume analysis |
+| `resume-analysis-show` | Show a saved six-dimension analysis |
+| `resume-optimize-set` | Save one STAR-optimized resume draft |
+| `resume-optimize-list` | List saved resume optimization versions |
 | `job-add` | Add one listing manually |
 | `job-add-json` | Import one or more listings from JSON |
+| `job-collect-json` | Import browser-collected listings with URL deduplication |
 | `job-list` | List jobs, optionally filtered by status |
 | `match-run` | Run deterministic offline heuristic matching |
 | `match-set` | Save a Codex semantic review |
 | `job-status` | Update pipeline status and notes |
+| `job-history` | Show a listing's local status history |
+| `stats` | Show pipeline, outreach, and reply-rate statistics |
 | `greeting-create` | Generate a local draft greeting |
+| `outreach-queue` | Prepare a batch of local greeting drafts |
+| `outreach-list` | List outreach tasks |
+| `outreach-confirm` | Confirm one outbound task |
+| `outreach-next` | Read the next confirmed task |
+| `outreach-mark` | Record a sent, replied, failed, or skipped task |
+| `ai-config-set` | Save optional OpenAI-compatible settings without a secret |
+| `ai-config-show` | Show optional AI settings |
+| `ai-config-test` | Test the optional provider connection |
 | `dashboard` | Render the static HTML dashboard |
 
 See [references/local-workflow.md](references/local-workflow.md) for detailed
@@ -221,6 +273,24 @@ When collecting from an authenticated job board:
 5. Never click send, apply, greet, or upload-resume controls without a separate
    explicit confirmation.
 
+## Optional AI Provider
+
+Codex can perform semantic reviews without configuring an external provider.
+To test an optional SiliconFlow or OpenAI-compatible endpoint:
+
+```bash
+export SILICONFLOW_API_KEY="set-this-outside-chat"
+$CLI ai-config-set \
+  --provider siliconflow \
+  --base-url https://api.siliconflow.cn/v1 \
+  --model your-model-name \
+  --api-key-env SILICONFLOW_API_KEY
+$CLI ai-config-test
+```
+
+The CLI stores only `SILICONFLOW_API_KEY`, not its value. HTTPS is required
+except for localhost development endpoints.
+
 ## Test
 
 ```bash
@@ -238,6 +308,8 @@ job assistant e2e: ok
 - Resume input is plain UTF-8 text. Extract text from PDF or DOCX first.
 - The CLI does not log in to job boards.
 - The CLI does not send applications or messages.
+- Bulk outreach is a preparation, confirmation, and result-recording workflow;
+  any browser send remains an explicitly confirmed external action.
 - Live browser collection depends on your browser tool and authenticated
   session.
 - The dashboard is static; regenerate it after updates.

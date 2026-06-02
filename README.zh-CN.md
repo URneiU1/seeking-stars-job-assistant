@@ -11,10 +11,13 @@ App，也不需要运行后台服务。
 ## 为什么使用
 
 - 简历和求职数据默认只保存在本机。
+- 生成六维本地简历基线分析，并保存 Codex 语义复核。
+- 将 STAR 法则简历改写保存为多个版本。
 - 使用确定性的离线启发式算法批量初筛岗位。
 - 让 Codex 复核重点岗位，并保存语义评分和理由。
 - 在一个本地数据库中维护完整投递进度。
-- 生成待确认沟通话术，不自动发送消息。
+- 批量生成沟通话术，并通过逐条确认队列控制外发。
+- 统计海投进度和回复率。
 - 不依赖服务器、daemon、云 API 或 userscript。
 
 ## 应用场景
@@ -43,6 +46,23 @@ App，也不需要运行后台服务。
 跟踪岗位状态：`collected`、`shortlisted`、`prepared`、`applied`、`interview`、
 `offer`、`rejected`、`archived`。
 
+### 逐条确认的海投流程
+
+批量准备沟通话术，逐条确认外发任务，记录浏览器实际执行结果，并统计招聘方回复率。
+
+## 桌面版功能映射
+
+| 桌面版能力 | 本地实现 |
+| --- | --- |
+| 六维 AI 简历分析 | `resume-analyze`，可再通过 `resume-analysis-set` 保存 Codex 复核 |
+| STAR 法则 AI 简历优化 | Codex 改写后使用 `resume-optimize-set` 保存版本 |
+| 岗位投递追踪 | `job-status`、`job-history`、`stats` 和静态看板 |
+| BOSS 职位采集 | 浏览器提取、用户复核后通过 `job-collect-json` 写入 |
+| AI 岗位智能匹配 | `match-run` 初筛，加上 `match-set` 保存 Codex 复核 |
+| 批量打招呼流程 | `outreach-queue`、逐条 `outreach-confirm`、浏览器外部执行、`outreach-mark` |
+| 海投可视化统计 | 看板和 `stats`，包含回复率 |
+| AI 设置 | 可选 `ai-config-set`、`ai-config-show`、`ai-config-test` |
+
 ## 隐私模型
 
 默认情况下，CLI 只写入：
@@ -50,11 +70,14 @@ App，也不需要运行后台服务。
 ```text
 ~/.job-assistant/
 ├── career.db
-└── dashboard.html
+├── dashboard.html
+└── ai-config.json       # 可选；不会保存 API Key
 ```
 
-CLI 没有网络客户端、遥测或 API Key 配置。只有明确调用 `match-set` 时，Codex 语义
-复核才会写入本地数据库。CLI 生成的话术始终只是草稿。
+默认流程没有遥测，也不会上传简历。可选的 AI 连接测试是唯一内置网络请求。配置文件
+只保存 API Key 对应的环境变量名，不保存 Key 本身。只有明确调用
+`resume-analysis-set` 或 `match-set` 时，Codex 语义复核才会写入本地数据库。CLI
+生成的话术始终只是草稿。
 
 ## 环境要求
 
@@ -144,9 +167,19 @@ $CLI resume-add \
   --title "后端简历" \
   --file ~/Documents/resume.txt
 
+$CLI resume-analyze --resume-id 1
+
 $CLI resume-analysis-set \
   --resume-id 1 \
-  --text "后端方向，具备 Python、SQL 和 API 开发经验。"
+  --text "后端方向，具备 Python、SQL 和 API 开发经验。" \
+  --scores-json '{"completeness":82,"clarity":86,"impact":74,"relevance":91,"structure":80,"keywords":89}' \
+  --highlights "后端方向清晰,API 经验明确" \
+  --weaknesses "补充生产环境指标"
+
+$CLI resume-optimize-set \
+  --resume-id 1 \
+  --text "背景：旧 API 延迟较高。任务：降低延迟。行动：优化 SQL。结果：延迟降低 35%。" \
+  --notes "按 STAR 法则重写。"
 
 $CLI job-add \
   --title "后端工程师" \
@@ -164,10 +197,13 @@ $CLI match-set \
   --score 88 \
   --matched-keywords "Python,SQL,API 设计" \
   --missing-keywords "部署经验" \
-  --rationale "后端能力匹配度较高，但需要确认生产部署经验。"
+  --rationale "后端能力匹配度较高，但需要确认生产部署经验。" \
+  --advice "优先考虑该岗位，并准备部署案例。"
 
 $CLI greeting-create --job-id 1 --candidate-name "您好"
 $CLI job-status --job-id 1 --status shortlisted --note "投递前复核"
+$CLI outreach-queue --job-ids 1 --resume-id 1
+$CLI outreach-list --status queued
 $CLI dashboard
 ```
 
@@ -180,14 +216,29 @@ $CLI dashboard
 | `init` | 初始化本地 SQLite 数据库 |
 | `resume-add` | 导入纯文本简历 |
 | `resume-list` | 查看已导入简历 |
+| `resume-analyze` | 执行本地六维简历分析 |
 | `resume-analysis-set` | 保存 Codex 生成的简历分析 |
+| `resume-analysis-show` | 查看六维简历分析 |
+| `resume-optimize-set` | 保存一个 STAR 优化简历版本 |
+| `resume-optimize-list` | 查看已保存的简历优化版本 |
 | `job-add` | 手动添加一个岗位 |
 | `job-add-json` | 通过 JSON 导入一个或多个岗位 |
+| `job-collect-json` | 导入浏览器采集岗位，并通过 URL 去重 |
 | `job-list` | 查看岗位，可按状态过滤 |
 | `match-run` | 执行确定性的离线启发式匹配 |
 | `match-set` | 保存 Codex 语义复核 |
 | `job-status` | 更新投递状态和备注 |
+| `job-history` | 查看岗位本地状态历史 |
+| `stats` | 查看投递、海投和回复率统计 |
 | `greeting-create` | 生成本地沟通话术草稿 |
+| `outreach-queue` | 批量准备本地话术草稿 |
+| `outreach-list` | 查看外发任务 |
+| `outreach-confirm` | 逐条确认一个外发任务 |
+| `outreach-next` | 读取下一个已确认任务 |
+| `outreach-mark` | 记录已发送、已回复、失败或跳过 |
+| `ai-config-set` | 保存可选 AI 设置，不保存密钥 |
+| `ai-config-show` | 查看可选 AI 设置 |
+| `ai-config-test` | 测试可选 AI 连接 |
 | `dashboard` | 生成静态 HTML 看板 |
 
 详细示例和浏览器辅助采集流程参见
@@ -211,6 +262,24 @@ $CLI dashboard
 4. 将沟通话术视为草稿。
 5. 未获得单独明确确认时，不点击发送、投递、打招呼或上传简历按钮。
 
+## 可选 AI Provider
+
+不配置外部 Provider 时，Codex 仍可完成语义复核。如需测试可选的 SiliconFlow 或
+OpenAI-compatible 接口：
+
+```bash
+export SILICONFLOW_API_KEY="请在聊天窗口之外设置"
+$CLI ai-config-set \
+  --provider siliconflow \
+  --base-url https://api.siliconflow.cn/v1 \
+  --model your-model-name \
+  --api-key-env SILICONFLOW_API_KEY
+$CLI ai-config-test
+```
+
+CLI 只保存 `SILICONFLOW_API_KEY` 这个环境变量名，不保存它的值。除本机开发地址外，
+接口必须使用 HTTPS。
+
 ## 测试
 
 ```bash
@@ -228,6 +297,7 @@ job assistant e2e: ok
 - 简历输入必须是 UTF-8 纯文本。PDF 或 DOCX 请先提取文本。
 - CLI 不会登录招聘平台。
 - CLI 不会自动发送投递或消息。
+- 批量海投是准备、确认和结果记录流程；任何浏览器发送仍然是经过明确确认的外部操作。
 - 浏览器实时采集依赖用户自己的浏览器工具和已登录会话。
 - 看板是静态文件，数据更新后需要重新生成。
 

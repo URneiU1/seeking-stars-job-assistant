@@ -4,3 +4,4 @@ __pycache__/
 .job-assistant/
 career.db
 dashboard.html
+ai-config.json

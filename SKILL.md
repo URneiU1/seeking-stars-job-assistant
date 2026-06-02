@@ -1,6 +1,6 @@
 ---
 name: job-assistant
-description: Local-only job search workflow with SQLite storage and a static HTML dashboard. Use when Codex needs to import and analyze resume text, collect and track BOSS直聘 or other job listings, calculate offline resume-to-job match scores, save Codex semantic reviews, generate draft greeting messages for review, update application status, or render a local dashboard without running a desktop app or cloud service.
+description: Local-first job search workflow with SQLite storage and a static HTML dashboard. Use when Codex needs to import and analyze resume text, produce STAR resume rewrites, collect and track BOSS直聘 or other job listings, calculate offline resume-to-job match scores, save Codex semantic reviews and advice, prepare explicitly confirmed outreach tasks, record replies, calculate outreach statistics, configure an optional OpenAI-compatible model, or render a local dashboard without running a desktop app.
 ---
 
 # Job Assistant
@@ -34,18 +34,21 @@ examples and the browser collection procedure.
 ## Follow the Default Workflow
 
 1. Import a UTF-8 text resume with `resume-add`.
-2. Analyze its text in Codex and save the local summary with
-   `resume-analysis-set`.
-3. Collect a job listing manually or through an approved browser extraction.
-4. Run `match-run` to calculate offline heuristic scores for initial sorting.
-5. Review selected resume and job text in Codex and save the semantic score,
-   keywords, and rationale with `match-set`.
-6. Use `job-status` to track progress.
-7. Use `greeting-create` to prepare a draft message.
-8. Run `dashboard` after mutations to refresh the static HTML dashboard.
+2. Run `resume-analyze` for a local six-dimension baseline. Analyze its text in
+   Codex and save the structured semantic review with `resume-analysis-set`.
+3. Rewrite selected resume content with the STAR method in Codex and save each
+   version with `resume-optimize-set`.
+4. Collect job listings manually, with `job-collect-json`, or through an
+   approved browser extraction.
+5. Run `match-run` to calculate offline heuristic scores for initial sorting.
+6. Review selected resume and job text in Codex and save the semantic score,
+   keywords, rationale, and advice with `match-set`.
+7. Use `job-status`, `job-history`, and `stats` to track progress.
+8. Use `greeting-create` for one draft or `outreach-queue` for a batch.
+9. Run `dashboard` after mutations to refresh the static HTML dashboard.
 
 State which scores came from the deterministic heuristic and which semantic
-reviews came from Codex. The MVP does not parse PDF or DOCX directly; extract
+reviews came from Codex. The CLI does not parse PDF or DOCX directly; extract
 text first.
 
 ## Enforce Side-Effect Boundaries
@@ -59,7 +62,7 @@ data. Keep these separate confirmation boundaries:
    and obtain confirmation.
 3. Treat generated greeting messages as drafts only.
 4. Never click a BOSS send, apply, greet, or upload-resume control without a
-   separate explicit user confirmation for the bounded action.
+   separate explicit user confirmation for that single bounded action.
 5. Never install or run third-party desktop apps or userscripts for this flow.
 6. Never request API keys in chat or use secrets bundled inside third-party
    packages.
@@ -76,9 +79,32 @@ Use a profile-aware browser tool for authenticated BOSS pages. Extract only:
 - `description`
 
 Show the extracted JSON to the user. After approval, pass it to
-`job-add-json --file -`, run `match-run`, optionally save a Codex semantic
+`job-collect-json --file -`, run `match-run`, optionally save a Codex semantic
 review with `match-set`, and regenerate the dashboard. Do not install a
 userscript for this flow.
+
+## Prepare Outreach Safely
+
+Use `outreach-queue --job-ids ...` to prepare a batch of local drafts. Queueing
+does not send anything. Before any browser send:
+
+1. List queued tasks with `outreach-list --status queued`.
+2. Show one draft and obtain explicit confirmation for that task.
+3. Run `outreach-confirm --outreach-id ...`.
+4. Read it with `outreach-next`.
+5. Only then perform the confirmed browser action.
+6. Record the result with `outreach-mark --status sent`, `replied`, `failed`,
+   or `skipped`.
+
+Do not turn confirmation into a blanket approval for an unattended batch.
+
+## Configure an Optional AI Provider
+
+Codex can perform semantic work directly. Only if the user asks for an external
+OpenAI-compatible provider, use `ai-config-set`. Store an environment-variable
+name with `--api-key-env`; never place the secret in command arguments, chat,
+the database, or the config file. Use `ai-config-test` only after the user has
+set the environment variable outside chat.
 
 ## Report Results
 

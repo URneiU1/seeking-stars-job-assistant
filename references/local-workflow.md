@@ -36,10 +36,21 @@ List imported resumes:
 "$CLI" resume-list
 ```
 
-After Codex analyzes the resume text, save its local summary:
+Generate a local six-dimension baseline:
 
 ```bash
-"$CLI" resume-analysis-set --resume-id 1 --file /private/tmp/resume-analysis.txt
+"$CLI" resume-analyze --resume-id 1
+```
+
+After Codex analyzes the resume text, save its structured local review:
+
+```bash
+"$CLI" resume-analysis-set \
+  --resume-id 1 \
+  --file /private/tmp/resume-analysis.txt \
+  --scores-json '{"completeness":82,"clarity":86,"impact":74,"relevance":91,"structure":80,"keywords":89}' \
+  --highlights "Clear backend focus,Strong API evidence" \
+  --weaknesses "Add production metrics"
 ```
 
 Or pipe the summary through stdin:
@@ -49,6 +60,17 @@ printf '%s' "$ANALYSIS" | "$CLI" resume-analysis-set --resume-id 1 --file -
 ```
 
 The MVP does not parse PDF or DOCX directly. Extract plain text first.
+
+Save Codex STAR-method rewrites as versioned drafts:
+
+```bash
+"$CLI" resume-optimize-set \
+  --resume-id 1 \
+  --file /private/tmp/resume-star-version.txt \
+  --notes "Rewritten with STAR structure."
+
+"$CLI" resume-optimize-list --resume-id 1
+```
 
 ## Add Job Listings
 
@@ -86,6 +108,14 @@ Accepted JSON fields:
 
 `title` and `company` are required. Pass either one object or an array.
 
+For browser-collected listings, use URL-deduplicated import:
+
+```bash
+"$CLI" job-collect-json --file /private/tmp/jobs.json
+```
+
+Repeated collection of the same non-empty URL refreshes the existing listing.
+
 ## Collect From BOSS
 
 Use a profile-aware browser tool after explaining the browser action:
@@ -94,7 +124,7 @@ Use a profile-aware browser tool after explaining the browser action:
 2. Read the visible title, company, location, salary, URL, and job description.
 3. Show the extracted JSON to the user.
 4. Ask before writing it to the local database.
-5. After approval, pipe the JSON into `job-add-json --file -`.
+5. After approval, pipe the JSON into `job-collect-json --file -`.
 6. Run `match-run` and `dashboard`.
 
 Do not install third-party userscripts. Do not click greeting, application,
@@ -127,7 +157,8 @@ review locally:
   --score 88 \
   --matched-keywords "Python,SQL,API design" \
   --missing-keywords "deployment" \
-  --rationale "Strong backend overlap; deployment experience is not explicit."
+  --rationale "Strong backend overlap; deployment experience is not explicit." \
+  --advice "Prioritize this role and prepare a deployment example."
 ```
 
 The dashboard identifies each score as `heuristic` or `codex-semantic`.
@@ -158,6 +189,13 @@ Valid statuses:
 `collected`, `shortlisted`, `prepared`, `applied`, `interview`, `offer`,
 `rejected`, `archived`.
 
+Show status history and pipeline statistics:
+
+```bash
+"$CLI" job-history --job-id 1
+"$CLI" stats
+```
+
 ## Prepare Draft Greetings
 
 Generate a draft from local match keywords:
@@ -175,6 +213,53 @@ Use a custom template when needed:
 ```
 
 Draft creation never sends a message. Treat every greeting as review material.
+
+## Prepare a Confirmed Outreach Queue
+
+Prepare drafts in a batch:
+
+```bash
+"$CLI" outreach-queue --job-ids 1,2,3 --resume-id 1
+"$CLI" outreach-list --status queued
+```
+
+Before one external browser send, confirm exactly one task:
+
+```bash
+"$CLI" outreach-confirm --outreach-id 1
+"$CLI" outreach-next
+```
+
+After the explicitly confirmed browser action, record the result:
+
+```bash
+"$CLI" outreach-mark --outreach-id 1 --status sent
+"$CLI" outreach-mark --outreach-id 1 --status replied --note "Recruiter replied"
+"$CLI" stats
+```
+
+The CLI never clicks a browser send control. Do not treat confirmation of one
+task as approval for an unattended batch.
+
+## Configure an Optional AI Provider
+
+Codex can perform semantic work without an external provider. If the user asks
+for a SiliconFlow or OpenAI-compatible endpoint, store only the environment
+variable name:
+
+```bash
+export SILICONFLOW_API_KEY="set-this-outside-chat"
+"$CLI" ai-config-set \
+  --provider siliconflow \
+  --base-url https://api.siliconflow.cn/v1 \
+  --model your-model-name \
+  --api-key-env SILICONFLOW_API_KEY
+"$CLI" ai-config-show
+"$CLI" ai-config-test
+```
+
+Never place the secret in chat or command arguments. HTTPS is required except
+for localhost development endpoints.
 
 ## Generate the Static Dashboard
 
