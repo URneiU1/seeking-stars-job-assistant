@@ -19,7 +19,9 @@ dashboard that opens directly in a browser.
 - Track application progress in one local database.
 - Prepare batch outreach drafts with an explicit per-task confirmation queue.
 - Measure outreach progress and reply rate.
-- Generate a dashboard without a server, daemon, cloud API, or userscript.
+- Generate a dashboard without a server, daemon, or cloud API.
+- Optionally use the reviewed local BOSS connector for JSON export and one
+  explicitly confirmed chat send.
 
 ## Application Scenarios
 
@@ -30,9 +32,9 @@ local shortlist without uploading your resume to another service.
 
 ### BOSS直聘 listing review
 
-Use an authenticated browser session to read a visible listing, review the
-extracted fields, then save the approved data locally. The skill does not
-install a userscript or click send/apply controls automatically.
+Use an authenticated browser session to read visible listings, review the
+extracted fields, then save the approved data locally. The optional local
+connector exports JSON without a background service.
 
 ### Offline first-pass ranking
 
@@ -61,9 +63,9 @@ record externally performed sends, and measure recruiter reply rate.
 | Six-dimension AI resume analysis | `resume-analyze`, then optional Codex review via `resume-analysis-set` |
 | AI resume optimization with STAR | Codex rewrite saved with `resume-optimize-set` |
 | Job application tracking | `job-status`, `job-history`, `stats`, and the static dashboard |
-| BOSS listing collection | Browser extraction reviewed by the user, then `job-collect-json` |
+| BOSS listing collection | Browser extraction or optional local connector export, then `job-collect-json` |
 | Intelligent job matching | `match-run` prefilter plus Codex review via `match-set` |
-| Bulk greeting workflow | `outreach-queue`, explicit per-task `outreach-confirm`, external browser action, `outreach-mark` |
+| Bulk greeting workflow | `outreach-queue`, explicit per-task `outreach-confirm`, `outreach-export`, one confirmed browser action, `outreach-mark` |
 | Outreach visualization | Dashboard metrics and `stats`, including reply rate |
 | AI settings | Optional `ai-config-set`, `ai-config-show`, and `ai-config-test` |
 
@@ -84,11 +86,20 @@ name of an API-key environment variable, never the key itself. Codex semantic
 reviews are written only when you explicitly invoke `resume-analysis-set` or
 `match-set`. Draft greetings are never sent by the CLI.
 
+The optional browser connector is the reviewed
+[`assets/job-assistant-boss.user.js`](assets/job-assistant-boss.user.js) file
+in this repository. It has no userscript grants, telemetry, local service, or
+resume and API-key access. It can export visible BOSS listings and click one
+chat send only after loading one CLI-exported `confirmed` task and showing a
+browser confirmation dialog.
+
 ## Requirements
 
 - Python 3.10 or newer
 - Git
 - Codex CLI if you want automatic skill discovery
+- ScriptCat or Tampermonkey only if you want the optional BOSS browser connector
+- Node.js 18 or newer only if you want to run the connector development test
 
 The runtime uses only the Python standard library.
 
@@ -243,6 +254,7 @@ Open `~/.job-assistant/dashboard.html` in your browser.
 | `outreach-list` | List outreach tasks |
 | `outreach-confirm` | Confirm one outbound task |
 | `outreach-next` | Read the next confirmed task |
+| `outreach-export` | Export one confirmed browser task without resume data or secrets |
 | `outreach-mark` | Record a sent, replied, failed, or skipped task |
 | `ai-config-set` | Save optional OpenAI-compatible settings without a secret |
 | `ai-config-show` | Show optional AI settings |
@@ -273,6 +285,40 @@ When collecting from an authenticated job board:
 5. Never click send, apply, greet, or upload-resume controls without a separate
    explicit confirmation.
 
+## Optional BOSS Browser Connector
+
+The CLI workflow works without a browser extension. For one-click JSON export
+and a confirmed chat send, install ScriptCat or Tampermonkey in your browser
+and import [`assets/job-assistant-boss.user.js`](assets/job-assistant-boss.user.js).
+The same connector file works on macOS and Windows.
+
+To collect listings:
+
+1. Open a logged-in BOSS listing or search page.
+2. Use `导出当前岗位` or `导出当前页岗位` in the local connector panel.
+3. Review the downloaded JSON.
+4. Import it with `$CLI job-collect-json --file /path/to/download.json`.
+
+To send one confirmed greeting:
+
+```bash
+$CLI outreach-confirm --outreach-id 1
+$CLI outreach-export --outreach-id 1 --output /private/tmp/outreach-1.json
+```
+
+On Windows PowerShell, call `py scripts\job-assistant.py` and use
+`--output "$env:TEMP\outreach-1.json"`.
+
+Load that JSON in the connector panel, click `发送当前已确认话术`, and approve the
+browser dialog. Then record the result:
+
+```bash
+$CLI outreach-mark --outreach-id 1 --status sent
+```
+
+Do not install third-party BOSS automation scripts. The repository connector
+does not provide unattended batch sending or automatic applications.
+
 ## Optional AI Provider
 
 Codex can perform semantic reviews without configuring an external provider.
@@ -295,23 +341,26 @@ except for localhost development endpoints.
 
 ```bash
 python3 scripts/test-job-assistant.py
+node scripts/test-boss-connector.js
 ```
 
-Expected output:
+Expected output includes:
 
 ```text
 job assistant e2e: ok
+boss connector e2e: ok
 ```
 
 ## Limitations
 
 - Resume input is plain UTF-8 text. Extract text from PDF or DOCX first.
 - The CLI does not log in to job boards.
-- The CLI does not send applications or messages.
+- The CLI does not send applications or messages. The optional connector can
+  click one BOSS chat send after two explicit confirmations.
 - Bulk outreach is a preparation, confirmation, and result-recording workflow;
   any browser send remains an explicitly confirmed external action.
-- Live browser collection depends on your browser tool and authenticated
-  session.
+- Live browser actions depend on an authenticated BOSS session and may require
+  selector updates when BOSS changes its pages.
 - The dashboard is static; regenerate it after updates.
 
 ## Disclaimer

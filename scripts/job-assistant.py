@@ -1147,6 +1147,28 @@ def cmd_outreach_next(_args: argparse.Namespace) -> None:
     print_json(row_dict(row) if row else {})
 
 
+def cmd_outreach_export(args: argparse.Namespace) -> None:
+    with connect() as conn:
+        outreach = get_outreach(conn, args.outreach_id)
+        if outreach["status"] != "confirmed":
+            raise ValueError("only confirmed outreach can be exported for browser execution")
+        job = get_job(conn, outreach["job_id"])
+    payload = {
+        "outreach_id": outreach["id"],
+        "status": outreach["status"],
+        "job_id": job["id"],
+        "title": job["title"],
+        "company": job["company"],
+        "url": job["url"],
+        "greeting_text": outreach["greeting_text"],
+    }
+    output = Path(args.output).expanduser()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    output.chmod(0o600)
+    print_json({"output": str(output), **payload})
+
+
 def cmd_outreach_mark(args: argparse.Namespace) -> None:
     allowed_from = {
         "sent": {"confirmed"},
@@ -1549,6 +1571,13 @@ def build_parser() -> argparse.ArgumentParser:
         "outreach-next", help="Return the next explicitly confirmed outreach task."
     )
     outreach_next.set_defaults(func=cmd_outreach_next)
+
+    outreach_export = subparsers.add_parser(
+        "outreach-export", help="Export one confirmed browser task without resume data or secrets."
+    )
+    outreach_export.add_argument("--outreach-id", required=True, type=int)
+    outreach_export.add_argument("--output", required=True)
+    outreach_export.set_defaults(func=cmd_outreach_export)
 
     outreach_mark = subparsers.add_parser(
         "outreach-mark", help="Record an externally performed outreach result."

@@ -5,9 +5,9 @@ description: Local-first job search workflow with SQLite storage and a static HT
 
 # Job Assistant
 
-Run the core workflow locally. Do not launch the third-party desktop app, start a
-local service, upload resumes, install userscripts, or send BOSS messages by
-default.
+Run the core workflow locally. Do not launch the third-party desktop app, start
+a local service, upload resumes, install third-party userscripts, or send BOSS
+messages by default. The reviewed repository connector is optional.
 
 ## Use the Local CLI
 
@@ -38,8 +38,8 @@ examples and the browser collection procedure.
    Codex and save the structured semantic review with `resume-analysis-set`.
 3. Rewrite selected resume content with the STAR method in Codex and save each
    version with `resume-optimize-set`.
-4. Collect job listings manually, with `job-collect-json`, or through an
-   approved browser extraction.
+4. Collect job listings manually, with `job-collect-json`, through an approved
+   browser extraction, or with the optional repository connector.
 5. Run `match-run` to calculate offline heuristic scores for initial sorting.
 6. Review selected resume and job text in Codex and save the semantic score,
    keywords, rationale, and advice with `match-set`.
@@ -64,6 +64,8 @@ data. Keep these separate confirmation boundaries:
 4. Never click a BOSS send, apply, greet, or upload-resume control without a
    separate explicit user confirmation for that single bounded action.
 5. Never install or run third-party desktop apps or userscripts for this flow.
+   Use `assets/job-assistant-boss.user.js` only when the user asks for the
+   optional local connector.
 6. Never request API keys in chat or use secrets bundled inside third-party
    packages.
 
@@ -81,7 +83,8 @@ Use a profile-aware browser tool for authenticated BOSS pages. Extract only:
 Show the extracted JSON to the user. After approval, pass it to
 `job-collect-json --file -`, run `match-run`, optionally save a Codex semantic
 review with `match-set`, and regenerate the dashboard. Do not install a
-userscript for this flow.
+third-party userscript for this flow. The optional reviewed repository
+connector can export the same JSON for user review.
 
 ## Prepare Outreach Safely
 
@@ -91,8 +94,10 @@ does not send anything. Before any browser send:
 1. List queued tasks with `outreach-list --status queued`.
 2. Show one draft and obtain explicit confirmation for that task.
 3. Run `outreach-confirm --outreach-id ...`.
-4. Read it with `outreach-next`.
-5. Only then perform the confirmed browser action.
+4. Read it with `outreach-next`, or export a connector payload with
+   `outreach-export --outreach-id ... --output ...`.
+5. Only then perform one confirmed browser action. The optional connector shows
+   another browser confirmation dialog and locks after one send.
 6. Record the result with `outreach-mark --status sent`, `replied`, `failed`,
    or `skipped`.
 

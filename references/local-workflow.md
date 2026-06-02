@@ -1,7 +1,8 @@
 # Local Workflow
 
 This workflow replaces the third-party desktop app. It does not require a
-running service, browser extension, or cloud API.
+running service, browser extension, or cloud API. A reviewed local browser
+connector is optional.
 
 ## Setup
 
@@ -130,6 +131,18 @@ Use a profile-aware browser tool after explaining the browser action:
 Do not install third-party userscripts. Do not click greeting, application,
 resume-upload, or message-send controls during collection.
 
+### Optional local connector
+
+For one-click export, install ScriptCat or Tampermonkey and import
+[`../assets/job-assistant-boss.user.js`](../assets/job-assistant-boss.user.js).
+It works on macOS and Windows, has no userscript grants, and does not connect to
+a local service. Use `导出当前岗位` or `导出当前页岗位`, review the downloaded
+JSON, then import it:
+
+```bash
+"$CLI" job-collect-json --file /path/to/download.json
+```
+
 ## Match and Rank
 
 Run local offline matching against the newest resume:
@@ -230,6 +243,15 @@ Before one external browser send, confirm exactly one task:
 "$CLI" outreach-next
 ```
 
+For the optional local connector, export the confirmed task:
+
+```bash
+"$CLI" outreach-export --outreach-id 1 --output /private/tmp/outreach-1.json
+```
+
+Load that JSON in the connector panel, click `发送当前已确认话术`, and approve the
+browser dialog. The connector locks after one send.
+
 After the explicitly confirmed browser action, record the result:
 
 ```bash
@@ -238,8 +260,10 @@ After the explicitly confirmed browser action, record the result:
 "$CLI" stats
 ```
 
-The CLI never clicks a browser send control. Do not treat confirmation of one
-task as approval for an unattended batch.
+The CLI never clicks a browser send control. The optional connector clicks only
+one send after loading a CLI-exported confirmed task and showing another
+browser dialog. Do not treat confirmation of one task as approval for an
+unattended batch.
 
 ## Configure an Optional AI Provider
 

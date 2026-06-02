@@ -247,10 +247,31 @@ def main() -> None:
         assert "cannot mark queued outreach as sent" in run_error(
             home, "outreach-mark", "--outreach-id", str(first_outreach), "--status", "sent"
         )
+        assert "only confirmed outreach can be exported" in run_error(
+            home,
+            "outreach-export",
+            "--outreach-id",
+            str(second_outreach),
+            "--output",
+            str(home / "queued-outreach.json"),
+        )
         confirmed = run(home, "outreach-confirm", "--outreach-id", str(first_outreach))
         assert confirmed["status"] == "confirmed"
         next_outreach = run(home, "outreach-next")
         assert next_outreach["id"] == first_outreach
+        browser_task_path = home / "confirmed-outreach.json"
+        browser_task = run(
+            home,
+            "outreach-export",
+            "--outreach-id",
+            str(first_outreach),
+            "--output",
+            str(browser_task_path),
+        )
+        assert browser_task["status"] == "confirmed"
+        browser_task_text = browser_task_path.read_text(encoding="utf-8")
+        assert "greeting_text" in browser_task_text
+        assert "Python Flask SQL SQLite" not in browser_task_text
         run(home, "outreach-mark", "--outreach-id", str(first_outreach), "--status", "sent")
         run(
             home,

@@ -18,7 +18,8 @@ App，也不需要运行后台服务。
 - 在一个本地数据库中维护完整投递进度。
 - 批量生成沟通话术，并通过逐条确认队列控制外发。
 - 统计海投进度和回复率。
-- 不依赖服务器、daemon、云 API 或 userscript。
+- 不依赖服务器、daemon 或云 API。
+- 可选使用仓库内经过审查的 BOSS 本地连接器，导出 JSON，并发送一条经过明确确认的话术。
 
 ## 应用场景
 
@@ -29,8 +30,8 @@ App，也不需要运行后台服务。
 
 ### BOSS直聘岗位复核
 
-通过已登录的浏览器会话读取当前可见岗位。确认提取字段后，再保存到本地。skill 不会
-安装 userscript，也不会自动点击发送或投递按钮。
+通过已登录的浏览器会话读取当前可见岗位。确认提取字段后，再保存到本地。可选的本地
+连接器无需后台服务，即可导出 JSON。
 
 ### 离线批量初筛
 
@@ -57,9 +58,9 @@ App，也不需要运行后台服务。
 | 六维 AI 简历分析 | `resume-analyze`，可再通过 `resume-analysis-set` 保存 Codex 复核 |
 | STAR 法则 AI 简历优化 | Codex 改写后使用 `resume-optimize-set` 保存版本 |
 | 岗位投递追踪 | `job-status`、`job-history`、`stats` 和静态看板 |
-| BOSS 职位采集 | 浏览器提取、用户复核后通过 `job-collect-json` 写入 |
+| BOSS 职位采集 | 浏览器提取或可选本地连接器导出，复核后通过 `job-collect-json` 写入 |
 | AI 岗位智能匹配 | `match-run` 初筛，加上 `match-set` 保存 Codex 复核 |
-| 批量打招呼流程 | `outreach-queue`、逐条 `outreach-confirm`、浏览器外部执行、`outreach-mark` |
+| 批量打招呼流程 | `outreach-queue`、逐条 `outreach-confirm`、`outreach-export`、单次浏览器执行、`outreach-mark` |
 | 海投可视化统计 | 看板和 `stats`，包含回复率 |
 | AI 设置 | 可选 `ai-config-set`、`ai-config-show`、`ai-config-test` |
 
@@ -79,11 +80,18 @@ App，也不需要运行后台服务。
 `resume-analysis-set` 或 `match-set` 时，Codex 语义复核才会写入本地数据库。CLI
 生成的话术始终只是草稿。
 
+可选浏览器连接器是仓库内经过审查的
+[`assets/job-assistant-boss.user.js`](assets/job-assistant-boss.user.js)。它没有
+userscript 权限、遥测、本地服务，也不读取简历或 API Key。它可以导出 BOSS 当前可见
+岗位；只有加载 CLI 导出的单个 `confirmed` 任务并再次弹窗确认后，才会点击一次发送。
+
 ## 环境要求
 
 - Python 3.10 或更高版本
 - Git
 - 如果需要 Codex 自动发现 skill，则需要 Codex CLI
+- 只有需要可选 BOSS 浏览器连接器时，才需要 ScriptCat 或 Tampermonkey
+- 只有运行连接器开发测试时，才需要 Node.js 18 或更高版本
 
 运行时只使用 Python 标准库。
 
@@ -235,6 +243,7 @@ $CLI dashboard
 | `outreach-list` | 查看外发任务 |
 | `outreach-confirm` | 逐条确认一个外发任务 |
 | `outreach-next` | 读取下一个已确认任务 |
+| `outreach-export` | 导出单个已确认浏览器任务，不包含简历或密钥 |
 | `outreach-mark` | 记录已发送、已回复、失败或跳过 |
 | `ai-config-set` | 保存可选 AI 设置，不保存密钥 |
 | `ai-config-show` | 查看可选 AI 设置 |
@@ -262,6 +271,39 @@ $CLI dashboard
 4. 将沟通话术视为草稿。
 5. 未获得单独明确确认时，不点击发送、投递、打招呼或上传简历按钮。
 
+## 可选 BOSS 浏览器连接器
+
+纯 CLI 流程不依赖浏览器扩展。如需一键导出 JSON 和确认后发送一条话术，请在浏览器中
+安装 ScriptCat 或 Tampermonkey，然后导入
+[`assets/job-assistant-boss.user.js`](assets/job-assistant-boss.user.js)。macOS 和
+Windows 使用同一个连接器文件。
+
+采集岗位：
+
+1. 打开已登录的 BOSS 岗位详情页或搜索页。
+2. 在本地连接器面板点击 `导出当前岗位` 或 `导出当前页岗位`。
+3. 复核下载的 JSON。
+4. 使用 `$CLI job-collect-json --file /下载文件路径.json` 导入。
+
+发送一条经过确认的话术：
+
+```bash
+$CLI outreach-confirm --outreach-id 1
+$CLI outreach-export --outreach-id 1 --output /private/tmp/outreach-1.json
+```
+
+Windows PowerShell 请使用 `py scripts\job-assistant.py`，并将输出参数写为
+`--output "$env:TEMP\outreach-1.json"`。
+
+在连接器面板中加载该 JSON，点击 `发送当前已确认话术`，并确认浏览器弹窗。然后记录
+结果：
+
+```bash
+$CLI outreach-mark --outreach-id 1 --status sent
+```
+
+不要安装第三方 BOSS 自动化脚本。仓库内连接器不提供无人值守批量发送或自动投递。
+
 ## 可选 AI Provider
 
 不配置外部 Provider 时，Codex 仍可完成语义复核。如需测试可选的 SiliconFlow 或
@@ -284,21 +326,23 @@ CLI 只保存 `SILICONFLOW_API_KEY` 这个环境变量名，不保存它的值�
 
 ```bash
 python3 scripts/test-job-assistant.py
+node scripts/test-boss-connector.js
 ```
 
-预期输出：
+预期输出包含：
 
 ```text
 job assistant e2e: ok
+boss connector e2e: ok
 ```
 
 ## 当前限制
 
 - 简历输入必须是 UTF-8 纯文本。PDF 或 DOCX 请先提取文本。
 - CLI 不会登录招聘平台。
-- CLI 不会自动发送投递或消息。
+- CLI 不会自动发送投递或消息。可选连接器会在两次明确确认后点击一次 BOSS 聊天发送。
 - 批量海投是准备、确认和结果记录流程；任何浏览器发送仍然是经过明确确认的外部操作。
-- 浏览器实时采集依赖用户自己的浏览器工具和已登录会话。
+- 浏览器实时操作依赖已登录的 BOSS 会话；BOSS 页面结构变化时，可能需要更新选择器。
 - 看板是静态文件，数据更新后需要重新生成。
 
 ## 免责声明
