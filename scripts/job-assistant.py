@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local-only job search assistant with a static HTML dashboard."""
+"""Local-only job assistant with a static HTML dashboard."""
 
 from __future__ import annotations
 
@@ -70,9 +70,14 @@ def now() -> str:
 
 
 def data_dir() -> Path:
-    return Path(
-        os.environ.get("SEEKING_STARS_HOME", "~/.seeking-stars-skill")
-    ).expanduser()
+    configured = os.environ.get("JOB_ASSISTANT_HOME") or os.environ.get(
+        "SEEKING_STARS_HOME"
+    )
+    if configured:
+        return Path(configured).expanduser()
+    default = Path("~/.job-assistant").expanduser()
+    legacy = Path("~/.seeking-stars-skill").expanduser()
+    return legacy if not default.exists() and legacy.exists() else default
 
 
 def db_path() -> Path:
@@ -570,7 +575,7 @@ def render_dashboard(conn: sqlite3.Connection) -> str:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Seeking Stars Local Dashboard</title>
+  <title>Job Assistant Local Dashboard</title>
   <style>
     :root {{ color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }}
     body {{ margin: 0; background: #f5f7fb; color: #172033; }}
@@ -592,7 +597,7 @@ def render_dashboard(conn: sqlite3.Connection) -> str:
 </head>
 <body>
 <main>
-  <h1>Seeking Stars Local Dashboard</h1>
+  <h1>Job Assistant Local Dashboard</h1>
   <p class="muted">本地静态看板，不连接第三方桌面 App。生成时间：{esc(now())}</p>
   <div class="cards">{cards}</div>
   <section>
@@ -619,7 +624,7 @@ def cmd_dashboard(args: argparse.Namespace) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Local-only Seeking Stars workflow; no third-party app required."
+        description="Local-only job assistant workflow; no third-party app required."
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 

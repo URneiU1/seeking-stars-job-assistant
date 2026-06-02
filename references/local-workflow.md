@@ -6,14 +6,14 @@ running service, browser extension, or cloud API.
 ## Setup
 
 ```bash
-CLI="$HOME/.codex/skills/seeking-stars-job-assistant/scripts/local-assistant.py"
+CLI="$HOME/.codex/skills/job-assistant/scripts/job-assistant.py"
 "$CLI" init
 ```
 
 Override the data directory only when isolation is needed:
 
 ```bash
-SEEKING_STARS_HOME=/private/tmp/seeking-stars-demo "$CLI" init
+JOB_ASSISTANT_HOME=/private/tmp/job-assistant-demo "$CLI" init
 ```
 
 ## Import Resume Text
@@ -182,5 +182,5 @@ Draft creation never sends a message. Treat every greeting as review material.
 "$CLI" dashboard
 ```
 
-Open `~/.seeking-stars-skill/dashboard.html` in a browser when the user wants a
+Open `~/.job-assistant/dashboard.html` in a browser when the user wants a
 visual view. The file is static and needs no local server.

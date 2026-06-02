@@ -1,4 +1,4 @@
-# Seeking Stars Job Assistant
+# Job Assistant
 
 [简体中文](README.zh-CN.md) | English
 
@@ -51,7 +51,7 @@ Track roles from `collected` to `shortlisted`, `prepared`, `applied`,
 By default, the CLI writes only to:
 
 ```text
-~/.seeking-stars-skill/
+~/.job-assistant/
 ├── career.db
 └── dashboard.html
 ```
@@ -74,19 +74,19 @@ The runtime uses only the Python standard library.
 
 ```bash
 mkdir -p "$HOME/.codex/skills"
-git clone https://github.com/URneiU1/seeking-stars-job-assistant.git \
-  "$HOME/.codex/skills/seeking-stars-job-assistant"
-chmod +x "$HOME/.codex/skills/seeking-stars-job-assistant/scripts/"*.py
-"$HOME/.codex/skills/seeking-stars-job-assistant/scripts/local-assistant.py" init
+git clone https://github.com/URneiU1/job-assistant.git \
+  "$HOME/.codex/skills/job-assistant"
+chmod +x "$HOME/.codex/skills/job-assistant/scripts/"*.py
+"$HOME/.codex/skills/job-assistant/scripts/job-assistant.py" init
 ```
 
 ### Windows PowerShell
 
 ```powershell
 New-Item -ItemType Directory -Force "$HOME\.codex\skills" | Out-Null
-git clone https://github.com/URneiU1/seeking-stars-job-assistant.git `
-  "$HOME\.codex\skills\seeking-stars-job-assistant"
-py "$HOME\.codex\skills\seeking-stars-job-assistant\scripts\local-assistant.py" init
+git clone https://github.com/URneiU1/job-assistant.git `
+  "$HOME\.codex\skills\job-assistant"
+py "$HOME\.codex\skills\job-assistant\scripts\job-assistant.py" init
 ```
 
 Restart Codex after installation so the skill list refreshes.
@@ -98,39 +98,43 @@ Clone the repository anywhere and call the Python script directly.
 ### macOS
 
 ```bash
-git clone https://github.com/URneiU1/seeking-stars-job-assistant.git
-cd seeking-stars-job-assistant
-python3 scripts/local-assistant.py init
+git clone https://github.com/URneiU1/job-assistant.git
+cd job-assistant
+python3 scripts/job-assistant.py init
 ```
 
 ### Windows PowerShell
 
 ```powershell
-git clone https://github.com/URneiU1/seeking-stars-job-assistant.git
-Set-Location seeking-stars-job-assistant
-py scripts\local-assistant.py init
+git clone https://github.com/URneiU1/job-assistant.git
+Set-Location job-assistant
+py scripts\job-assistant.py init
 ```
 
 ## Configuration
 
 No configuration file is required. The default data directory is
-`~/.seeking-stars-skill`.
+`~/.job-assistant`.
 
-Set `SEEKING_STARS_HOME` when you want a different location, such as an
+Set `JOB_ASSISTANT_HOME` when you want a different location, such as an
 encrypted volume or an isolated test directory.
+
+For compatibility with the previous project name, the CLI still reads
+`SEEKING_STARS_HOME`. If no environment variable is set and an existing
+`~/.seeking-stars-skill` directory is found, it is reused automatically.
 
 ### macOS
 
 ```bash
-export SEEKING_STARS_HOME="$HOME/Documents/private-job-search"
-python3 scripts/local-assistant.py init
+export JOB_ASSISTANT_HOME="$HOME/Documents/private-job-search"
+python3 scripts/job-assistant.py init
 ```
 
 ### Windows PowerShell
 
 ```powershell
-$env:SEEKING_STARS_HOME = "$HOME\Documents\private-job-search"
-py scripts\local-assistant.py init
+$env:JOB_ASSISTANT_HOME = "$HOME\Documents\private-job-search"
+py scripts\job-assistant.py init
 ```
 
 ## Quick Start
@@ -139,7 +143,7 @@ The examples below use macOS/Linux syntax. On Windows, replace `python3` with
 `py` and use Windows paths.
 
 ```bash
-CLI="python3 scripts/local-assistant.py"
+CLI="python3 scripts/job-assistant.py"
 
 $CLI init
 
@@ -174,7 +178,7 @@ $CLI job-status --job-id 1 --status shortlisted --note "Review before applying"
 $CLI dashboard
 ```
 
-Open `~/.seeking-stars-skill/dashboard.html` in your browser.
+Open `~/.job-assistant/dashboard.html` in your browser.
 
 ## Commands
 
@@ -220,13 +224,13 @@ When collecting from an authenticated job board:
 ## Test
 
 ```bash
-python3 scripts/test-local-assistant.py
+python3 scripts/test-job-assistant.py
 ```
 
 Expected output:
 
 ```text
-local assistant e2e: ok
+job assistant e2e: ok
 ```
 
 ## Limitations

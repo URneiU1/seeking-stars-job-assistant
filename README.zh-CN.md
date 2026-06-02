@@ -1,4 +1,4 @@
-# Seeking Stars Job Assistant
+# Job Assistant
 
 简体中文 | [English](README.md)
 
@@ -48,7 +48,7 @@ App，也不需要运行后台服务。
 默认情况下，CLI 只写入：
 
 ```text
-~/.seeking-stars-skill/
+~/.job-assistant/
 ├── career.db
 └── dashboard.html
 ```
@@ -70,19 +70,19 @@ CLI 没有网络客户端、遥测或 API Key 配置。只有明确调用 `match
 
 ```bash
 mkdir -p "$HOME/.codex/skills"
-git clone https://github.com/URneiU1/seeking-stars-job-assistant.git \
-  "$HOME/.codex/skills/seeking-stars-job-assistant"
-chmod +x "$HOME/.codex/skills/seeking-stars-job-assistant/scripts/"*.py
-"$HOME/.codex/skills/seeking-stars-job-assistant/scripts/local-assistant.py" init
+git clone https://github.com/URneiU1/job-assistant.git \
+  "$HOME/.codex/skills/job-assistant"
+chmod +x "$HOME/.codex/skills/job-assistant/scripts/"*.py
+"$HOME/.codex/skills/job-assistant/scripts/job-assistant.py" init
 ```
 
 ### Windows PowerShell
 
 ```powershell
 New-Item -ItemType Directory -Force "$HOME\.codex\skills" | Out-Null
-git clone https://github.com/URneiU1/seeking-stars-job-assistant.git `
-  "$HOME\.codex\skills\seeking-stars-job-assistant"
-py "$HOME\.codex\skills\seeking-stars-job-assistant\scripts\local-assistant.py" init
+git clone https://github.com/URneiU1/job-assistant.git `
+  "$HOME\.codex\skills\job-assistant"
+py "$HOME\.codex\skills\job-assistant\scripts\job-assistant.py" init
 ```
 
 安装后重启 Codex，让 skill 列表刷新。
@@ -94,37 +94,40 @@ py "$HOME\.codex\skills\seeking-stars-job-assistant\scripts\local-assistant.py" 
 ### macOS
 
 ```bash
-git clone https://github.com/URneiU1/seeking-stars-job-assistant.git
-cd seeking-stars-job-assistant
-python3 scripts/local-assistant.py init
+git clone https://github.com/URneiU1/job-assistant.git
+cd job-assistant
+python3 scripts/job-assistant.py init
 ```
 
 ### Windows PowerShell
 
 ```powershell
-git clone https://github.com/URneiU1/seeking-stars-job-assistant.git
-Set-Location seeking-stars-job-assistant
-py scripts\local-assistant.py init
+git clone https://github.com/URneiU1/job-assistant.git
+Set-Location job-assistant
+py scripts\job-assistant.py init
 ```
 
 ## 配置
 
-无需配置文件。默认数据目录为 `~/.seeking-stars-skill`。
+无需配置文件。默认数据目录为 `~/.job-assistant`。
 
-如果需要将数据放到加密磁盘或独立测试目录，可设置 `SEEKING_STARS_HOME`。
+如果需要将数据放到加密磁盘或独立测试目录，可设置 `JOB_ASSISTANT_HOME`。
+
+为了兼容旧项目名称，CLI 仍会读取 `SEEKING_STARS_HOME`。如果未设置环境变量，但检测到
+已有的 `~/.seeking-stars-skill` 目录，CLI 会自动继续使用原目录。
 
 ### macOS
 
 ```bash
-export SEEKING_STARS_HOME="$HOME/Documents/private-job-search"
-python3 scripts/local-assistant.py init
+export JOB_ASSISTANT_HOME="$HOME/Documents/private-job-search"
+python3 scripts/job-assistant.py init
 ```
 
 ### Windows PowerShell
 
 ```powershell
-$env:SEEKING_STARS_HOME = "$HOME\Documents\private-job-search"
-py scripts\local-assistant.py init
+$env:JOB_ASSISTANT_HOME = "$HOME\Documents\private-job-search"
+py scripts\job-assistant.py init
 ```
 
 ## 快速开始
@@ -133,7 +136,7 @@ py scripts\local-assistant.py init
 Windows 路径。
 
 ```bash
-CLI="python3 scripts/local-assistant.py"
+CLI="python3 scripts/job-assistant.py"
 
 $CLI init
 
@@ -168,7 +171,7 @@ $CLI job-status --job-id 1 --status shortlisted --note "投递前复核"
 $CLI dashboard
 ```
 
-在浏览器中打开 `~/.seeking-stars-skill/dashboard.html`。
+在浏览器中打开 `~/.job-assistant/dashboard.html`。
 
 ## 命令列表
 
@@ -211,13 +214,13 @@ $CLI dashboard
 ## 测试
 
 ```bash
-python3 scripts/test-local-assistant.py
+python3 scripts/test-job-assistant.py
 ```
 
 预期输出：
 
 ```text
-local assistant e2e: ok
+job assistant e2e: ok
 ```
 
 ## 当前限制

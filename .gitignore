@@ -1,6 +1,6 @@
 .DS_Store
 __pycache__/
 *.py[cod]
-.seeking-stars-skill/
+.job-assistant/
 career.db
 dashboard.html

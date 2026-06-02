@@ -1,9 +1,9 @@
 ---
-name: seeking-stars-job-assistant
+name: job-assistant
 description: Local-only job search workflow with SQLite storage and a static HTML dashboard. Use when Codex needs to import and analyze resume text, collect and track BOSS直聘 or other job listings, calculate offline resume-to-job match scores, save Codex semantic reviews, generate draft greeting messages for review, update application status, or render a local dashboard without running a desktop app or cloud service.
 ---
 
-# Seeking Stars Job Assistant
+# Job Assistant
 
 Run the core workflow locally. Do not launch the third-party desktop app, start a
 local service, upload resumes, install userscripts, or send BOSS messages by
@@ -14,7 +14,7 @@ default.
 Set the CLI path once:
 
 ```bash
-CLI="$HOME/.codex/skills/seeking-stars-job-assistant/scripts/local-assistant.py"
+CLI="$HOME/.codex/skills/job-assistant/scripts/job-assistant.py"
 ```
 
 Initialize local storage:
@@ -23,7 +23,7 @@ Initialize local storage:
 "$CLI" init
 ```
 
-The CLI stores data under `~/.seeking-stars-skill` by default:
+The CLI stores data under `~/.job-assistant` by default:
 
 - `career.db`: local SQLite data
 - `dashboard.html`: generated static dashboard

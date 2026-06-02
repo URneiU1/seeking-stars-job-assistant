@@ -6,17 +6,22 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 
-SCRIPT = Path(__file__).with_name("local-assistant.py")
+SCRIPT = Path(__file__).with_name("job-assistant.py")
 
 
 def run(home: Path, *args: str) -> dict | list:
-    env = {**os.environ, "SEEKING_STARS_HOME": str(home)}
+    env = {**os.environ, "JOB_ASSISTANT_HOME": str(home)}
+    return invoke(env, *args)
+
+
+def invoke(env: dict[str, str], *args: str) -> dict | list:
     completed = subprocess.run(
-        [str(SCRIPT), *args],
+        [sys.executable, str(SCRIPT), *args],
         check=True,
         capture_output=True,
         text=True,
@@ -26,8 +31,17 @@ def run(home: Path, *args: str) -> dict | list:
 
 
 def main() -> None:
-    with tempfile.TemporaryDirectory(prefix="seeking-stars-test-") as temp:
+    with tempfile.TemporaryDirectory(prefix="job-assistant-test-") as temp:
         home = Path(temp)
+        legacy_home = home / "legacy-user"
+        legacy_data = legacy_home / ".seeking-stars-skill"
+        legacy_data.mkdir(parents=True)
+        legacy_env = {**os.environ, "HOME": str(legacy_home)}
+        legacy_env.pop("JOB_ASSISTANT_HOME", None)
+        legacy_env.pop("SEEKING_STARS_HOME", None)
+        legacy_init = invoke(legacy_env, "init")
+        assert Path(legacy_init["database"]) == legacy_data / "career.db"
+
         run(home, "init")
         resume = run(
             home,
@@ -120,9 +134,9 @@ def main() -> None:
         assert "codex-semantic" in content
         assert '<span class="score">0</span>' in content
         assert "Strong backend profile" in content
-        assert "Seeking Stars Local Dashboard" in content
+        assert "Job Assistant Local Dashboard" in content
         assert (home / "career.db").exists()
-        print("local assistant e2e: ok")
+        print("job assistant e2e: ok")
 
 
 if __name__ == "__main__":
